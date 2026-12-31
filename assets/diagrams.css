@@ -1,0 +1,66 @@
+/* 控制理论交互图解：秩判据、极点配置、Lyapunov 方程 */
+.diagram { margin-top: 14px; }
+.diagram-nav { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 20px; }
+.diagram-nav a { display: inline-flex; align-items: center; min-height: 33px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--paper-2); color: var(--ink-soft); font-size: 11.5px; font-weight: 600; transition: background .16s ease, color .16s ease, border-color .16s ease; }
+.diagram-nav a:hover { border-color: var(--ink); }
+.diagram-nav a[aria-current="page"] { border-color: var(--ink); background: var(--ink); color: var(--paper-2); }
+.diagram .final-title { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 3px; }
+.diagram .final-title h1 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(27px, 3vw, 39px); letter-spacing: -.035em; line-height: 1.18; }
+.ctl-tag { flex: 0 0 auto; color: var(--accent-dark); font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; }
+.diagram-intro { max-width: 800px; margin: 0 0 19px; color: var(--muted); font-size: 12.5px; line-height: 1.9; }
+.ctl-presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.ctl-chip { min-height: 34px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper-2); color: var(--ink-soft); font-size: 11.5px; font-weight: 600; text-align: left; transition: background .16s ease, border-color .16s ease, color .16s ease; }
+.ctl-chip:hover { border-color: var(--line-strong); background: var(--white); }
+.ctl-chip.is-active { border-color: var(--ink); background: var(--ink); color: var(--paper-2); }
+.ctl-matrix-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; align-items: start; }
+.ctl-card { min-width: 0; padding: 20px 21px 19px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper-2); }
+.ctl-card h3 { margin: 0 0 12px; color: var(--ink-soft); font-size: 13px; font-weight: 700; line-height: 1.5; }
+.ctl-card--note { background: #f4f0e5; }
+.ctl-card--note h3 { color: var(--muted); font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; }
+.ctl-equations { display: flex; flex-wrap: wrap; align-items: center; gap: 13px; margin: 5px 0 12px; }
+.ctl-matrix { display: inline-table; margin: 0 0 11px; padding: 4px 7px; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); border-collapse: separate; border-spacing: 0; font-family: var(--mono); font-size: 12px; line-height: 1.6; }
+.ctl-matrix caption { caption-side: top; padding: 0 0 5px; color: var(--muted); font-family: var(--mono); font-size: 9px; font-weight: 500; letter-spacing: .04em; text-align: left; }
+.ctl-matrix td { min-width: 32px; padding: 3px 10px; color: var(--ink); text-align: center; white-space: nowrap; }
+.ctl-equations .ctl-matrix { margin-bottom: 0; }
+.ctl-rank { margin: 7px 0 9px; color: var(--ink-soft); font-family: var(--mono); font-size: 11.5px; }
+.ctl-rank b { color: var(--accent-dark); font-size: 16px; }
+.ctl-verdict { display: inline-block; margin: 0 0 9px; padding: 7px 10px; border-radius: 9px; font-size: 11.5px; font-weight: 700; line-height: 1.65; }
+.ctl-verdict.is-ok { background: var(--lime-soft); color: #47621a; }
+.ctl-verdict.is-warn { background: #f8ebd7; color: #8a5620; }
+.ctl-verdict.is-bad { background: var(--accent-soft); color: #93421e; }
+.ctl-muted { margin: 0 0 9px; color: var(--muted); font-size: 11.5px; line-height: 1.8; }
+.ctl-muted:last-child { margin-bottom: 0; }
+.ctl-unsolved { margin: 8px 0 12px; padding: 11px 13px; border-radius: 10px; background: #f8ebd7; color: #8a5620; font-size: 11.5px; line-height: 1.7; }
+.ctl-kicker { margin: 0 0 6px; color: var(--muted); font-family: var(--mono); font-size: 9.5px; letter-spacing: .04em; }
+.ctl-big { margin: 0 0 7px; color: var(--ink); font-family: var(--serif); font-size: 25px; line-height: 1.3; letter-spacing: -.02em; }
+.ctl-poles { margin: 5px 0 10px; color: var(--ink-soft); font-family: var(--mono); font-size: 11.5px; line-height: 1.7; overflow-wrap: anywhere; }
+.ctl-slider { display: block; margin: 13px 0 15px; }
+.ctl-slider > span { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; color: var(--ink-soft); font-family: var(--mono); font-size: 11px; }
+.ctl-slider output { min-width: 36px; padding: 2px 7px; border-radius: 6px; background: var(--ink); color: var(--lime); text-align: center; }
+.ctl-slider input[type="range"] { display: block; width: 100%; accent-color: var(--accent); cursor: pointer; }
+.pole-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 13px; align-items: start; }
+.pole-map { width: 100%; margin: 0 0 5px; overflow: hidden; border-radius: 13px; background: #0b1f2b; }
+.pole-svg { display: block; width: 100%; height: auto; }
+.ctl-plot-bg { fill: #0b1f2b; }
+.ctl-stable-bg { fill: rgba(211, 235, 156, .055); }
+.ctl-grid-line { stroke: rgba(211, 235, 156, .11); stroke-width: .8; }
+.ctl-grid-line.is-axis { stroke: rgba(211, 235, 156, .4); stroke-width: 1.1; }
+.ctl-pole-dot { fill: #f6a15c; stroke: #fff3dd; stroke-width: 1.6; }
+.ctl-pole-label { fill: #f7e6cf; font-family: Consolas, monospace; font-size: 10px; }
+.ctl-zone-label { fill: rgba(211, 235, 156, .6); font-family: Consolas, monospace; font-size: 9px; letter-spacing: .05em; }
+.ctl-axis-label { fill: rgba(247, 242, 229, .6); font-family: Georgia, serif; font-size: 11px; font-style: italic; }
+.diagram-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); }
+.diagram-foot a { color: var(--teal); font-size: 11.5px; font-weight: 700; }
+.diagram-foot a:hover { color: var(--accent-dark); }
+
+@media (max-width: 960px) {
+  .ctl-matrix-grid, .pole-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .diagram .final-title { flex-direction: column; gap: 6px; }
+  .ctl-card { padding: 17px 15px 16px; border-radius: 15px; }
+  .ctl-chip { font-size: 10.5px; padding: 6px 9px; }
+  .ctl-matrix { font-size: 11px; }
+  .ctl-matrix td { min-width: 28px; padding: 3px 8px; }
+  .ctl-big { font-size: 22px; }
+}

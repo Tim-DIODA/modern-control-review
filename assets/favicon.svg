@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#071927"/>
+  <g stroke="#d3eb9c" stroke-width="2" stroke-linecap="round" opacity=".6">
+    <path d="M17 9v6M32 9v6M47 9v6M17 49v6M32 49v6M47 49v6M9 17h6M9 32h6M9 47h6M49 17h6M49 32h6M49 47h6"/>
+  </g>
+  <rect x="13" y="13" width="38" height="38" rx="10" fill="#153348" stroke="#d3eb9c" stroke-width="2"/>
+  <text x="32" y="43" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="29" font-weight="700" fill="#f7f2e5">Σ</text>
+  <circle cx="44" cy="21" r="3" fill="#f6a15c"/>
+</svg>

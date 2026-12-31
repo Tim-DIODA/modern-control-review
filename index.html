@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#071927">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>状态空间研习室 · 自动控制原理下</title>
+  <meta name="description" content="一个需要访问口令的自动控制原理下私人复习库。">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./assets/app.css">
+  <link rel="stylesheet" href="./assets/finals.css">
+  <link rel="stylesheet" href="./assets/diagrams.css">
+</head>
+<body>
+  <!-- ─────────────────────────  Lock screen  ───────────────────────── -->
+  <div id="lock-screen" class="lock-screen">
+    <section class="lock-hero" aria-label="状态空间研习室">
+      <svg class="lock-art" viewBox="0 0 820 660" fill="none" aria-hidden="true">
+        <defs>
+          <pattern id="dot-grid" width="26" height="26" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.1" fill="#d3eb9c" opacity=".18"/>
+          </pattern>
+          <linearGradient id="space-card" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#163a50"/>
+            <stop offset="1" stop-color="#0a2032"/>
+          </linearGradient>
+          <linearGradient id="trajectory" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#7dd3c7" stop-opacity=".15"/>
+            <stop offset=".55" stop-color="#d3eb9c" stop-opacity=".8"/>
+            <stop offset="1" stop-color="#f6a15c" stop-opacity=".8"/>
+          </linearGradient>
+        </defs>
+        <rect width="820" height="660" fill="url(#dot-grid)"/>
+
+        <!-- phase-portrait coordinates -->
+        <g stroke="#cfe8a0" stroke-opacity=".1" stroke-width="1">
+          <path d="M40 590H780M40 110H780M140 80V620M470 80V620"/>
+        </g>
+        <g stroke="#cfe8a0" stroke-opacity=".16" stroke-width="1.2" stroke-dasharray="5 8">
+          <path d="M140 80V620M470 80V620M40 350H780"/>
+        </g>
+        <g fill="#cfe8a0" fill-opacity=".42" font-family="Consolas, monospace" font-size="11" letter-spacing="2">
+          <text x="704" y="344">Re</text>
+          <text x="482" y="104">Im</text>
+          <text x="94" y="610">−σ</text>
+        </g>
+
+        <!-- phase portrait / pole movement -->
+        <g fill="none" stroke-linecap="round">
+          <path d="M92 552C210 513 241 324 348 305S511 394 617 287 727 176 786 191" stroke="url(#trajectory)" stroke-width="2.4"/>
+          <path d="M108 594C232 548 255 390 365 372S520 454 638 350 751 245 793 259" stroke="#cfe8a0" stroke-opacity=".24" stroke-width="1.7"/>
+          <path d="M174 480C295 421 355 258 470 217S651 186 752 126" stroke="#f6a15c" stroke-opacity=".32" stroke-width="1.5" stroke-dasharray="3 9"/>
+        </g>
+        <g>
+          <circle cx="348" cy="305" r="5" fill="#071927" stroke="#d3eb9c" stroke-width="2.5"/>
+          <circle cx="617" cy="287" r="5" fill="#071927" stroke="#f6a15c" stroke-width="2.5"/>
+          <circle cx="617" cy="287" r="12" stroke="#f6a15c" stroke-opacity=".22"/>
+          <circle cx="470" cy="217" r="4" fill="#d3eb9c" fill-opacity=".8"/>
+        </g>
+
+        <!-- state-space card -->
+        <g transform="translate(202 164) rotate(-6 212 174)">
+          <rect x="0" y="0" width="424" height="330" rx="28" fill="url(#space-card)" stroke="#cfe8a0" stroke-opacity=".46" stroke-width="1.4"/>
+          <rect x="17" y="17" width="390" height="296" rx="19" stroke="#cfe8a0" stroke-opacity=".17" stroke-width="1"/>
+          <circle cx="43" cy="44" r="5" fill="#f6a15c"/>
+          <text x="58" y="48" fill="#cfe8a0" fill-opacity=".48" font-family="Consolas, monospace" font-size="11" letter-spacing="3">STATE SPACE / 02</text>
+          <text x="30" y="112" fill="#f7f2e5" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-style="italic" letter-spacing="-1">ẋ = Ax + Bu</text>
+          <text x="31" y="150" fill="#f7f2e5" fill-opacity=".62" font-family="Georgia, 'Times New Roman', serif" font-size="23" font-style="italic">y = Cx + Du</text>
+          <g transform="translate(31 195)" font-family="Consolas, monospace" fill="#d3eb9c">
+            <text x="0" y="19" font-size="20" fill="#f7f2e5" fill-opacity=".35">[</text>
+            <text x="27" y="19" font-size="16"> 0</text><text x="69" y="19" font-size="16"> 1</text>
+            <text x="0" y="51" font-size="20" fill="#f7f2e5" fill-opacity=".35">[</text>
+            <text x="27" y="51" font-size="16">−2</text><text x="69" y="51" font-size="16">−3</text>
+            <text x="117" y="19" font-size="20" fill="#f7f2e5" fill-opacity=".35">]</text>
+            <text x="117" y="51" font-size="20" fill="#f7f2e5" fill-opacity=".35">]</text>
+            <text x="155" y="36" font-size="16" fill="#f7f2e5" fill-opacity=".4">·</text>
+            <text x="178" y="19" font-size="16">x₁</text>
+            <text x="178" y="51" font-size="16">x₂</text>
+            <text x="214" y="36" font-size="19" fill="#f7f2e5" fill-opacity=".4">=</text>
+            <text x="244" y="36" font-size="16" fill="#f6a15c">λ = −1, −2</text>
+          </g>
+          <g transform="translate(31 278)" fill="#cfe8a0" fill-opacity=".38" font-family="Consolas, monospace" font-size="10" letter-spacing="2.4">
+            <text x="0" y="0">MODEL / TRANSFORM / ANALYZE / DESIGN</text>
+          </g>
+          <circle cx="376" cy="44" r="5" fill="#d3eb9c"/>
+        </g>
+
+        <g fill="#cfe8a0" fill-opacity=".5" font-family="Consolas, monospace" font-size="13" letter-spacing="3">
+          <text x="548" y="627">STATE / SPACE / STABILITY / FEEDBACK</text>
+        </g>
+      </svg>
+
+      <div class="lock-hero__top">
+        <a class="brand brand--light" href="#/" aria-label="状态空间研习室">
+          <span class="brand-mark" aria-hidden="true">Σ</span>
+          <span class="brand-text">状态空间研习室<small>MODERN CONTROL VAULT</small></span>
+        </a>
+        <span class="soft-pill">仅本机解密</span>
+      </div>
+
+      <div class="lock-hero__content">
+        <p class="eyebrow eyebrow--light">PRIVATE STUDY VAULT <span>/</span> 2026</p>
+        <h1>把系统，<br>写进你的<br><em>状态空间。</em></h1>
+        <p class="lock-lede">自动控制原理下 · 私人复习库</p>
+      </div>
+
+      <div class="lock-hero__foot">
+        <span><b>6</b> 章课程笔记</span>
+        <span><b>7</b> 个复习专题</span>
+        <span><b>15</b> 份课件原件</span>
+        <span><b>46</b> 道练习</span>
+      </div>
+    </section>
+
+    <section class="lock-panel" aria-labelledby="lock-title">
+      <div class="lock-panel__inner">
+        <div class="lock-panel__topline">
+          <span class="eyebrow eyebrow--accent">ACCESS / 仅限本人</span>
+          <span class="lock-status" id="lock-status"><i></i> 已锁定</span>
+        </div>
+        <h2 id="lock-title">解锁你的<br><em>复习库。</em></h2>
+        <p class="lock-copy">输入访问口令。资料包会在浏览器内完成解密，口令与内容都不会发送到服务器。</p>
+
+        <form id="unlock-form" class="unlock-form" novalidate autocomplete="off">
+          <input type="text" name="username" value="private-study-vault" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+          <label for="passphrase">访问口令</label>
+          <div class="pass-field">
+            <input id="passphrase" name="passphrase" type="password" placeholder="请输入访问口令" autocomplete="current-password" spellcheck="false" autocapitalize="off" aria-describedby="unlock-hint unlock-error">
+            <button type="button" id="toggle-pass" class="pass-toggle" aria-label="显示口令">显示</button>
+          </div>
+          <p class="form-hint" id="unlock-hint">口令区分大小写，可包含空格与连字符。</p>
+          <p class="form-error" id="unlock-error" role="alert" hidden></p>
+          <button type="submit" id="unlock-btn" class="btn btn--primary btn--wide">
+            <span class="btn-label">解锁复习库</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+
+        <ul class="privacy-points">
+          <li>
+            <span class="point-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+            <span><strong>AES-256-GCM 加密</strong><small>网页文件里只有密文，没有明文笔记。</small></span>
+          </li>
+          <li>
+            <span class="point-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v5c0 4.5 3.2 7.7 8 9 4.8-1.3 8-4.5 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <span><strong>不联网校验口令</strong><small>PBKDF2 派生密钥，失败时不会回传任何内容。</small></span>
+          </li>
+          <li>
+            <span class="point-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
+            <span><strong>留在本机的进度</strong><small>已学章节、练习成绩和上次位置只写在这个浏览器。</small></span>
+          </li>
+        </ul>
+
+        <p class="lock-foot">刷新页面或 30 分钟无操作后会自动上锁。<br>第一次使用？请查看随附的本地“使用说明”。</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ─────────────────────────  App shell  ───────────────────────── -->
+  <div id="app-shell" class="app-shell" hidden>
+    <aside class="sidebar" id="sidebar" aria-label="主导航">
+      <div class="sidebar__head">
+        <a class="brand brand--light" href="#/" aria-label="回到学习总览">
+          <span class="brand-mark" aria-hidden="true">Σ</span>
+          <span class="brand-text">状态空间研习室<small>MODERN CONTROL VAULT</small></span>
+        </a>
+        <button type="button" id="sidebar-close" class="icon-btn sidebar__close" aria-label="关闭导航">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar__section-label">你的复习空间</div>
+      <nav class="nav">
+        <a class="nav-link" href="#/" data-nav="dashboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
+          <span>学习总览</span>
+          <span class="nav-arrow">↗</span>
+        </a>
+        <a class="nav-link" href="#/finals" data-nav="finals">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8 12l2 2 5-5M8 17h8"/></svg>
+          <span>期末复习中心</span>
+          <span class="nav-arrow">↗</span>
+        </a>
+        <a class="nav-link" href="#/chapters" data-nav="chapters">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 18.5"/><path d="M8 7h8M8 11h6"/></svg>
+          <span>课程章节</span>
+          <span class="nav-arrow">↗</span>
+        </a>
+        <a class="nav-link" href="#/formulas" data-nav="formulas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h8"/><path d="M17 15.5c1.5 1.2 2.4 1.8 3.5 2.5M20.5 15.5c-1.5 1.2-2.4 1.8-3.5 2.5"/></svg>
+          <span>公式速查</span>
+          <span class="nav-count" id="nav-formula-count"></span>
+        </a>
+        <a class="nav-link" href="#/resources" data-nav="resources">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2 2 0 0 1 3.5 17V7.5Z"/><path d="M3.5 10h17.5"/></svg>
+          <span>资料匣</span>
+          <span class="nav-count" id="nav-resource-count"></span>
+        </a>
+      </nav>
+
+      <div class="sidebar__spacer"></div>
+
+      <div class="side-progress">
+        <div class="side-progress__head">
+          <span>本机学习进度</span>
+          <strong id="side-progress-count">0 / 6</strong>
+        </div>
+        <div class="progress-track" aria-hidden="true"><span id="side-progress-bar"></span></div>
+        <p id="side-progress-note">只保存在当前浏览器</p>
+      </div>
+
+      <div class="sidebar__foot">
+        <div class="unlocked-line"><i></i> 会话已解锁</div>
+        <p>AES-256-GCM · PBKDF2 600k<br>没有账号、没有云端同步</p>
+      </div>
+    </aside>
+
+    <button type="button" class="sidebar-backdrop" id="sidebar-backdrop" aria-label="关闭导航" tabindex="-1"></button>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          </button>
+          <div class="crumbs" aria-label="当前位置">
+            <span class="crumb-root">状态空间研习室</span>
+            <span class="crumb-slash">/</span>
+            <span id="crumb-current">学习总览</span>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <button type="button" class="search-trigger" id="search-open" aria-label="搜索知识库">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+            <span>搜索知识库</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <button type="button" class="icon-btn" id="lock-btn" aria-label="立即锁定" title="立即锁定">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main" id="main" tabindex="-1"></main>
+
+      <footer class="site-foot">
+        <span>状态空间研习室 · 自动控制原理下</span>
+        <span class="site-foot__dot"></span>
+        <span>依据课程 PPT、图谱与教学大纲整理</span>
+        <span class="site-foot__dot"></span>
+        <span>仅本机浏览器解密</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────  Search dialog  ───────────────────────── -->
+  <dialog class="search-dialog" id="search-dialog" aria-labelledby="search-title">
+    <div class="search-shell">
+      <div class="search-top">
+        <svg class="search-top__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <label for="search-input" class="sr-only" id="search-title">搜索知识库</label>
+        <input id="search-input" type="search" placeholder="搜索知识点、课件原文、公式、题目或资料…" autocomplete="off" spellcheck="false">
+        <button type="button" class="search-esc" id="search-close" aria-label="关闭搜索">Esc</button>
+      </div>
+      <div class="search-filters" id="search-filters" role="group" aria-label="按内容类型筛选"></div>
+      <div class="search-meta" id="search-meta">输入关键词开始搜索</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>Enter</kbd> 打开</span>
+        <span><kbd>Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript>这个复习库需要启用 JavaScript 才能在浏览器中解密内容。</noscript>
+  <script src="./assets/diagrams.js" defer></script>
+  <script src="./assets/finals.js" defer></script>
+  <script src="./assets/app.js" defer></script>
+</body>
+</html>
