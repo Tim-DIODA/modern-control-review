@@ -183,7 +183,7 @@
 #final-result b { font-family: var(--mono); font-size: 19px; color: var(--teal); }
 .final-question h2 { scroll-margin-top: 96px; }
 .final-question h3 { margin: 20px 0; font-size: 18px; font-weight: 600; }
-.final-question .code-block { margin-bottom: 16px; font-size: 14px; }
+.final-question .code-block { margin-bottom: 16px; font-size: 14px; overflow-x: auto; }
 .final-question textarea { width: 100%; min-height: 160px; resize: vertical; }
 .final-choice {
   display: flex;
@@ -261,3 +261,7 @@
   .final-bars a, .final-bars > div { grid-template-columns: 1fr 35px 42px 55px; }
   .final-bars > div span:nth-child(3) { display: none; }
 }
+
+.final-question h3, .final-point, .final-choice, .final-explanation { overflow-wrap: anywhere; }
+.final-point, .final-choice, .final-explanation { font-size: 15px; line-height: 1.75; }
+.final-question textarea { font-size: 16px; }

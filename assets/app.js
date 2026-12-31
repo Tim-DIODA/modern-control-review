@@ -253,6 +253,7 @@
     els.toast.textContent = '';
     els.toast.classList.remove('is-show');
     state.lastActivity = Date.now();
+    els.main.querySelector('.slide-reader')?.close();
     els.main.innerHTML = '';
     els.appShell.hidden = true;
     els.lockScreen.hidden = false;
@@ -525,7 +526,7 @@
           <div class="side-card side-card--project">
             <span class="chip chip--dark">REVIEW MAP</span>
             <h3>六个章节，一条主线</h3>
-            <p>建模 → 坐标 → 求解 → 结构 → 稳定 → 综合。每章都有速览、关键词、避坑、课件原文与章节练习。</p>
+            <p>建模 → 坐标 → 求解 → 结构 → 稳定 → 综合。每章都有速览、关键词、避坑、课件原页与章节练习。</p>
             <div class="matrix-pattern" aria-hidden="true"><span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span></div>
             <a class="text-link" href="#/chapters">打开课程章节 ${iconArrow()}</a>
           </div>
@@ -581,7 +582,7 @@
         <div>
           <p class="eyebrow">CURRICULUM <span>/</span> ${chapters.length} CHAPTERS</p>
           <h1><em>${chapters.length}</em> 章，一条完整的学习路径</h1>
-          <p>从状态空间建模到状态反馈与观测器，每章都有一页速览、关键概念、避坑提示、逐页课件原文和章节练习。按自己的节奏读，进度只留在这个浏览器。</p>
+          <p>从状态空间建模到状态反馈与观测器，每章都有一页速览、关键概念、避坑提示、课件原页和章节练习。按自己的节奏读，进度只留在这个浏览器。</p>
         </div>
         <span class="chip chip--lime">${chapters.filter((c) => isDone(c.id)).length} / ${chapters.length} 已学完</span>
       </header>
@@ -602,19 +603,90 @@
   }
 
   // ────────────────────────────── Chapter detail ──────────────────────────────
+  function slideButton(deck, page, label) {
+    return `<button type="button" class="slide-item" data-deck="${esc(deck)}" data-page="${page}">${esc(label)}</button>`;
+  }
+
   function renderProseSlides(slides) {
-    if (!slides.length) return '<p class="chapter-empty">这一章的课件里没有可提取的文字。</p>';
-    return `<div class="slide-list">${slides.map((s) => {
-      const firstLine = s.title || s.text.split('\n').find((l) => l.trim()) || `课件第 ${s.n} 页`;
-      return `<details class="slide-item" id="slide-${s.n}">
-        <summary>
-          <span class="slide-chevron">${iconChevron()}</span>
-          <span class="slide-index">${pad2(s.n)}</span>
-          <span class="slide-title"><span class="slide-deck">${esc(s.deckTitle || '课程课件')} · 原第 ${s.source_n || s.n} 页</span>${esc(firstLine)}</span>
-        </summary>
-        <div class="slide-body">${esc(s.text)}</div>
-      </details>`;
-    }).join('')}</div>`;
+    const decks = new Map();
+    for (const slide of slides) {
+      if (!decks.has(slide.deck)) decks.set(slide.deck, []);
+      decks.get(slide.deck).push(slide);
+    }
+    return [...decks.values()].map(pages => `<details class="slide-list">
+      <summary>${esc(pages[0].deckTitle)} <span>${pages.length} 页</span></summary>
+      <div class="page-grid">${pages.map(s => slideButton(s.deck, s.source_n, s.source_n)).join('')}</div>
+    </details>`).join('');
+  }
+
+  function openSlide(deck, page) {
+    const preview = state.vault.previews[deck];
+    const slides = state.vault.chapters.flatMap(ch => ch.slides).filter(s => s.deck === deck);
+    if (!preview || !slides[page - 1]) return;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'slide-reader';
+    dialog.setAttribute('aria-labelledby', 'slide-heading');
+    dialog.innerHTML = `<header><h2 id="slide-heading">${esc(preview.title)}</h2>
+      <button type="button" data-close autofocus>关闭</button></header>
+      <div class="reader-tools">
+        <button type="button" data-step="-1">上一页</button>
+        <span aria-live="polite"></span>
+        <button type="button" data-step="1">下一页</button>
+        <button type="button" data-zoom aria-pressed="false">放大</button>
+      </div>
+      <div class="reader-image" tabindex="0"><img alt=""><p role="status"></p></div>
+      <details><summary>提取文字</summary><div class="slide-body"></div></details>`;
+    els.main.append(dialog);
+    const image = dialog.querySelector('img');
+    const status = dialog.querySelector('[role="status"]');
+    const zoom = dialog.querySelector('[data-zoom]');
+    const previous = dialog.querySelector('[data-step="-1"]');
+    const next = dialog.querySelector('[data-step="1"]');
+    let url;
+    function showPage(number) {
+      if (!slides[number - 1]) return;
+      page = number;
+      previous.disabled = page === 1;
+      next.disabled = page === slides.length;
+      dialog.querySelector('[aria-live]').textContent = `${page} / ${slides.length}`;
+      dialog.querySelector('.slide-body').textContent = slides[page - 1].text || '此页以图示或公式为主。';
+      image.alt = `${preview.title} 第 ${page} 页`;
+      image.parentElement.scrollTo(0, 0);
+      if (!data) return;
+      if (url) URL.revokeObjectURL(url);
+      const bytes = data.slice(preview.offsets[page - 1], preview.offsets[page]);
+      url = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }));
+      image.src = url;
+    }
+    let data;
+    dialog.querySelector('[data-close]').onclick = () => dialog.close();
+    previous.onclick = () => showPage(page - 1);
+    next.onclick = () => showPage(page + 1);
+    zoom.onclick = () => {
+      const enlarged = image.classList.toggle('enlarged');
+      zoom.setAttribute('aria-pressed', String(enlarged));
+      zoom.textContent = enlarged ? '适应宽度' : '放大';
+    };
+    dialog.onkeydown = event => {
+      if (image.classList.contains('enlarged')) return;
+      if (event.key === 'ArrowLeft') showPage(page - 1);
+      if (event.key === 'ArrowRight') showPage(page + 1);
+    };
+    dialog.onclose = () => {
+      if (url) URL.revokeObjectURL(url);
+      dialog.remove();
+    };
+    dialog.showModal();
+    showPage(page);
+    status.textContent = '正在加载课件…';
+    decryptResource(preview).then(bytes => {
+      if (!dialog.open || !dialog.isConnected) return;
+      data = bytes;
+      status.textContent = '';
+      showPage(page);
+    }).catch(() => {
+      status.textContent = '预览加载失败，请重新打开或在资料匣下载课件。';
+    });
   }
 
   function renderChapter(num, query) {
@@ -628,10 +700,12 @@
     const sectionsHtml = ch.sections.map((section, i) => `<section class="note-section" id="sec-${i + 1}" data-sec>
       <div class="note-section__head"><span class="note-section__no">${pad2(i + 1)}</span><h2>${esc(section.title)}</h2></div>
       <div class="md">${mdToHtml(section.md)}</div>
+      <div class="source-pages">${section.pages.map(({deck, page}) =>
+        slideButton(deck, page, state.vault.previews[deck].title + ' · 第 ' + page + ' 页')).join('')}</div>
     </section>`).join('');
     const termsHtml = ch.terms.map((t) => `<div class="term-card"><strong>${esc(t.term)}</strong><p>${esc(t.def)}</p></div>`).join('');
     const tocHtml = ch.sections.map((section, i) => `<button type="button" class="toc-link" data-scroll="sec-${i + 1}"><span>${pad2(i + 1)}</span>${esc(section.title)}</button>`).join('')
-      + `<button type="button" class="toc-link" data-scroll="slides"><span>▤</span>课件原文</button>`;
+      + `<button type="button" class="toc-link" data-scroll="slides"><span>▤</span>课件原页</button>`;
 
     recordVisit(`#/chapter/${ch.num}`);
 
@@ -641,7 +715,7 @@
         <div class="chapter-hero__copy">
           <div class="chapter-hero__meta">
             <span class="chip chip--green">${esc(group ? group.short : '')}</span>
-            <span>第 ${ch.num} 章</span><span class="dot"></span><span>约 ${ch.minutes} 分钟</span><span class="dot"></span><span>${ch.slides.length} 页课件文字</span>
+            <span>第 ${ch.num} 章</span><span class="dot"></span><span>约 ${ch.minutes} 分钟</span><span class="dot"></span><span>${ch.slides.length} 页课件</span>
           </div>
           <h1>${esc(ch.title)}</h1>
           <p class="chapter-hero__overview">${esc(ch.overview)}</p>
@@ -661,7 +735,7 @@
           </section>
 
           <section class="terms-block">
-            <h2 class="block-eyebrow">KEY TERMS / 关键词</h2>
+            <h2 class="block-eyebrow">关键词</h2>
             <div class="terms-grid">${termsHtml}</div>
           </section>
 
@@ -669,7 +743,7 @@
 
           <section class="pitfalls-block" style="margin-top:16px;">
             <div class="pitfall-card">
-              <h2><span>!</span>顺手记住，这些地方最容易混</h2>
+              <h2><span>!</span>常见错误</h2>
               <ul>${ch.pitfalls.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
             </div>
           </section>
@@ -677,7 +751,7 @@
           <section class="project-link-block">
             <div class="project-link-card">
               <span class="project-link-icon">Σ</span>
-              <div class="project-link-card__text"><small>CONNECT / 这一章怎么考</small><p>${esc(ch.projectLink)}</p></div>
+              <div class="project-link-card__text"><small>章节联系</small><p>${esc(ch.projectLink)}</p></div>
               <a class="text-link" href="#/finals">看考点 ${iconArrow()}</a>
             </div>
           </section>
@@ -685,7 +759,7 @@
           <section class="slides-block" id="slides">
             <div class="slides-card">
               <div class="slides-card__head">
-                <div><h2>课件原文</h2><p>本章 ${ch.slides.length} 页有文字的课件索引；括号内为来源课件与原页码。</p></div>
+                <div><h2>课件原页</h2><p>展开课件后选择页码，可翻页或放大查看公式。</p></div>
                 <div class="slides-tools">
                   <button type="button" class="slides-tool" data-action="slides-toggle" data-mode="open">展开全部</button>
                   <button type="button" class="slides-tool" data-action="slides-toggle" data-mode="close">收起全部</button>
@@ -702,11 +776,11 @@
         </div>
 
         <aside class="chapter-toc" aria-label="本页目录">
-          <p class="toc-title">ON THIS PAGE</p>
+          <p class="toc-title">本章目录</p>
           <p class="toc-sub">${esc(ch.title)}</p>
           <div class="toc-links">${tocHtml}</div>
           <div class="toc-divider"></div>
-          <div class="toc-meta"><span>阅读时间 <b>约 ${ch.minutes} 分钟</b></span><span>课件文字 <b>${ch.slides.length} 页</b></span><span>章节进度 <b>${done ? '已学完' : '未完成'}</b></span></div>
+          <div class="toc-meta"><span>阅读时间 <b>约 ${ch.minutes} 分钟</b></span><span>课件原页 <b>${ch.slides.length} 页</b></span><span>章节进度 <b>${done ? '已学完' : '未完成'}</b></span></div>
         </aside>
       </div>
     </div>`;
@@ -719,12 +793,8 @@
       after: () => {
         initScrollSpy();
         if (query && query.slide) {
-          const target = document.getElementById(`slide-${Number(query.slide)}`);
-          if (target) {
-            target.open = true;
-            target.classList.add('is-focus');
-            setTimeout(() => target.scrollIntoView({ block: 'start', behavior: 'smooth' }), 120);
-          }
+          const slide = ch.slides[Number(query.slide) - 1];
+          if (slide) openSlide(slide.deck, slide.source_n);
         } else if (query && query.sec) {
           const target = document.getElementById(String(query.sec).replace(/[^a-zA-Z0-9_-]/g, ''));
           if (target) setTimeout(() => target.scrollIntoView({ block: 'start', behavior: 'smooth' }), 120);
@@ -782,12 +852,16 @@
       html: `<div class="page">
         <header class="page-head">
           <div>
-            <p class="eyebrow">FORMULA SHEET <span>/</span> ${formulas.length} CARDS</p>
-            <h1>公式，<em>按主线查。</em></h1>
-            <p class="formula-intro">按“建模—求解—结构—稳定—综合”整理的公式卡。每张卡只保留结论、使用场景和易错点；推导与例题回到对应章节。</p>
+            <p class="eyebrow">${formulas.length} 张公式卡</p>
+            <h1>公式速查</h1>
+            <p class="formula-intro">按分组选公式，查看适用条件与易错点。</p>
           </div>
           <a class="btn btn--outline btn--small" href="#/chapters">回到课程章节</a>
         </header>
+        <div class="formula-picker"><label for="formula-select">选择公式</label>
+          <select id="formula-select">${groups.map(g => `<optgroup label="${esc(g.label)}">${g.items.map(item =>
+            `<option value="${esc(item.id)}" ${item === current ? 'selected' : ''}>${esc(item.role)}</option>`).join('')}</optgroup>`).join('')}</select>
+        </div>
         <div class="code-layout">
           <aside class="code-nav" aria-label="公式分组">
             <div class="code-nav__head"><h2>分组目录</h2><p>${formulas.length} 张公式卡 · ${groups.length} 组</p></div>
@@ -799,7 +873,7 @@
               <div class="code-head__text">
                 <h1>${esc(current.role)}</h1>
                 <p class="code-head__file">${esc(group ? group.label : current.group)} · ${esc(current.desc)}</p>
-                <div class="code-meta"><span><i></i>${esc(current.id)}</span><span>${esc(group ? group.index : '')}</span></div>
+
               </div>
               <button type="button" class="code-copy" data-action="copy-formula" data-id="${esc(current.id)}">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
@@ -807,15 +881,18 @@
               </button>
             </div>
             <div class="formula-scroll" tabindex="0" aria-label="${esc(current.role)} 公式">
-              <pre class="formula-text">${esc(current.formula)}</pre>
+              <pre class="formula-text">${current.formula.split('\n').map(line => {
+                const aligned = /\[\s+|\s{2,}/.test(line.trim());
+                return aligned ? `<span class="aligned">${esc(line)}</span>` : esc(line);
+              }).join('\n')}</pre>
             </div>
             <div class="formula-footnotes">
-              <div class="formula-note"><h3>怎么用 / How to use</h3><p>${esc(current.use)}</p></div>
-              <div class="formula-note formula-note--warn"><h3>易错点 / Pitfall</h3><p>${esc(current.pitfall)}</p></div>
+              <div class="formula-note"><h3>使用条件</h3><p>${esc(current.use)}</p></div>
+              <div class="formula-note formula-note--warn"><h3>易错点</h3><p>${esc(current.pitfall)}</p></div>
             </div>
             <div class="code-foot">
-              <span>${missing ? `没有找到 ${esc(formulaId)}，已显示第一张公式卡。` : '公式卡与章节笔记同版本；内容随 vault 一起加密。'}</span>
-              <span><a href="#/chapters">回到章节看推导 →</a></span>
+              <span>${missing ? `没有找到 ${esc(formulaId)}，已显示第一张公式卡。` : '查看推导与例题'}</span>
+              <span><a href="#/chapter/${current.chapter}?sec=sec-${current.section}">第 ${current.chapter} 章 · ${esc(chapterByNum(current.chapter).sections[current.section - 1].title)} →</a></span>
             </div>
           </section>
         </div>
@@ -823,7 +900,9 @@
       activeNav: 'formulas',
       crumb: `公式速查 · ${current.role}`,
       title: '公式速查',
-      after: () => { const scroller = document.querySelector('.formula-scroll'); if (scroller) scroller.scrollTop = 0; },
+      after: () => {
+        document.getElementById('formula-select').onchange = event => navigateHash('#/formulas/' + event.target.value);
+      },
     };
   }
 
@@ -969,6 +1048,7 @@
       console.error(err);
       view = errorView(err);
     }
+    els.main.querySelector('.slide-reader')?.close();
     els.main.innerHTML = view.html;
     setChrome(view.activeNav, view.crumb, view.title);
     if (view.after) {
@@ -1133,6 +1213,7 @@
         text: plainMd(section.md), route: `#/chapter/${ch.num}?sec=sec-${i + 1}`, weight: 6.5,
       }));
       for (const slide of ch.slides) {
+        if (!slide.text) continue;
         const first = (slide.text.split('\n').find((l) => l.trim()) || `第 ${slide.n} 页`).slice(0, 60);
         addIndex(items, {
           type: 'slide', title: `第 ${ch.num} 章 · ${slide.deckTitle || '课件'} 第 ${slide.source_n || slide.n} 页`,
@@ -1233,7 +1314,7 @@
     const suggestions = state.vault.chapters.map((chapter) => chapter.title);
     return `<div class="search-empty">
       <strong>${filterNote ? esc(filterNote) : '从一个关键词开始'}</strong>
-      <span>可以搜知识点、课件原句、公式名称、题目关键词或资料标题。点一下下面的章节名，也能快速开始。</span>
+      <span>可以搜知识点、课件文字、公式名称、题目关键词或资料标题。点一下下面的章节名，也能快速开始。</span>
       <div class="search-suggestions">
         ${suggestions.map((word) => `<button type="button" class="search-suggestion" data-search-suggest="${esc(word)}">${esc(word)}</button>`).join('')}
       </div>
@@ -1361,6 +1442,8 @@
 
     // slide scrollspy links and other main actions
     els.main.addEventListener('click', (event) => {
+      const slide = event.target.closest('button[data-deck][data-page]');
+      if (slide) return openSlide(slide.dataset.deck, Number(slide.dataset.page));
       const resourceTab = event.target.closest('[data-resource-filter]');
       if (resourceTab) {
         state.resourceFilter = resourceTab.dataset.resourceFilter;
@@ -1383,7 +1466,7 @@
           handleCopyFormula(actionEl);
         } else if (action === 'slides-toggle') {
           const open = actionEl.dataset.mode === 'open';
-          document.querySelectorAll('.slide-item').forEach((detail) => { detail.open = open; });
+          document.querySelectorAll('.slide-list').forEach((detail) => { detail.open = open; });
         } else if (action === 'reload') {
           location.reload();
         }

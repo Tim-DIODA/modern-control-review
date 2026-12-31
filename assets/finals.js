@@ -44,10 +44,10 @@ function createFinals({ state, main, esc, mdToHtml, chapterByNum, navigateHash, 
   }
 
   function chapterLinks(num) {
-    const topic = data.topics.find(t => t.chapters.includes(num));
-    if (!topic) return '';
-    return `<div class="final-chapter"><b>期末复习</b>${link(topicLink(topic), topic.title)}
-      ${link(`${base}/practice?topic=${topic.id}`, '本章练习')}
+    const topics = data.topics.filter(t => t.chapters.includes(num));
+    if (!topics.length) return '';
+    return `<div class="final-chapter"><b>期末复习</b>${topics.map(topic =>
+      link(topicLink(topic), topic.title) + link(`${base}/practice?topic=${topic.id}`, topics.length === 1 ? '本章练习' : topic.id === 'discrete' ? '离散练习' : '连续练习')).join('')}
       ${diagrams.links(d => d.chapter === num)}</div>`;
   }
 
@@ -70,6 +70,7 @@ function createFinals({ state, main, esc, mdToHtml, chapterByNum, navigateHash, 
     return `<header class="final-hero">
       <div><p>自动控制原理下 · 闭卷考试</p><h1>期末复习中心</h1>
         <p>${esc(data.schedule)} <span>·</span> <span class="final-location">${esc(data.location)}</span></p>
+        <p>覆盖 15 份课件。教学大纲第 7 章「非线性系统分析导论」另列，本站未收录。</p>
         <div class="final-actions">
           ${link(`${base}/practice${next ? '?q=' + next.id : ''}`, completed ? '继续练习' : '开始练习', 'lime')}
           ${link(`${base}/mock`, '模拟考试', 'ghost')}
@@ -84,7 +85,7 @@ function createFinals({ state, main, esc, mdToHtml, chapterByNum, navigateHash, 
     </header>
     <div class="final-columns">
       <section class="final-panel">
-        <div class="final-title"><h2>考试题型</h2><small>${data.mockTotal} 分 · ${data.mockMinutes} 分钟</small></div>
+        <div class="final-title"><h2>模拟卷题型</h2><small>${data.mockTotal} 分 · ${data.mockMinutes} 分钟</small></div>
         <div class="final-bars">${data.paper.map((p, index) => `
           <a href="${base}/practice?kind=${index}">
             <b>${p.title}</b><span>${p.count} 题</span>
@@ -161,7 +162,7 @@ function createFinals({ state, main, esc, mdToHtml, chapterByNum, navigateHash, 
     if (!mock) {
       return `<section class="final-panel">
         <h1>期末模拟卷</h1>
-        <p>${data.exam.length} 题 · ${data.mockTotal} 分 · ${data.mockMinutes} 分钟。覆盖建模、求解、能控能观、稳定性与反馈设计；主观题按参考要点自评。</p>
+        <p>本站自编 · ${data.exam.length} 题 · ${data.mockTotal} 分 · ${data.mockMinutes} 分钟。覆盖建模、求解、能控能观、稳定性与反馈设计；主观题按参考要点自评。</p>
         <div class="final-bars">${data.paper.map(p => `<div><b>${p.title}</b><span>${p.count} 题</span>
           <span>每题 ${p.points} 分</span><strong>${p.count * p.points} 分</strong><span>${p.minutes} 分钟</span></div>`).join('')}</div>
         <p>开始后连续计时，到时自动交卷。作答时可切换题目，交卷后查看解析。</p>

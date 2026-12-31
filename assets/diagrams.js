@@ -136,17 +136,19 @@ function createDiagrams(main, esc) {
   }
   function poleSvg(k) {
     const W = 400, H = 270, left = 36, right = 378, top = 22, bottom = 242;
-    const reMin = -5, reMax = 1, imMin = -3, imMax = 3;
+    const B = active.plant.a1 + k[1], C = active.plant.a0 + k[0];
+    const ps = roots(B, C);
+    const reMin = Math.min(-5, Math.floor(Math.min(...ps.map(p => p[0])) - 0.5));
+    const reMax = Math.max(1, Math.ceil(Math.max(...ps.map(p => p[0])) + 0.5));
+    const imMax = Math.max(3, Math.ceil(Math.abs(ps[0][1]) + 0.5)), imMin = -imMax;
     const x = re => left + (re - reMin) / (reMax - reMin) * (right - left);
     const y = im => top + (imMax - im) / (imMax - imMin) * (bottom - top);
     const grid = [];
-    for (let re = -5; re <= 1; re++) grid.push(`<line x1="${x(re)}" y1="${top}" x2="${x(re)}" y2="${bottom}" class="ctl-grid-line${re === 0 ? ' is-axis' : ''}"/>`);
-    for (let im = -3; im <= 3; im++) grid.push(`<line x1="${left}" y1="${y(im)}" x2="${right}" y2="${y(im)}" class="ctl-grid-line${im === 0 ? ' is-axis' : ''}"/>`);
-    const limit = active.plant ? { a0: active.plant.a0, a1: active.plant.a1 } : { a0: 1, a1: 3 };
-    const B = limit.a1 + k[1], C = limit.a0 + k[0];
-    const ps = roots(B, C);
+    for (let re = reMin; re <= reMax; re++) grid.push(`<line x1="${x(re)}" y1="${top}" x2="${x(re)}" y2="${bottom}" class="ctl-grid-line${re === 0 ? ' is-axis' : ''}"/>`);
+    for (let im = imMin; im <= imMax; im++) grid.push(`<line x1="${left}" y1="${y(im)}" x2="${right}" y2="${y(im)}" class="ctl-grid-line${im === 0 ? ' is-axis' : ''}"/>`);
+    const repeated = B * B === 4 * C;
     const dots = ps.map(([re, im]) => `<circle cx="${x(re)}" cy="${y(im)}" r="6" class="ctl-pole-dot"/>`).join('');
-    const labels = ps.map(([re, im], i) => `<text x="${x(re) + 10}" y="${y(im) - 9}" class="ctl-pole-label">s${i + 1}</text>`).join('');
+    const labels = (repeated ? ps.slice(0, 1) : ps).map(([re, im], i) => `<text x="${x(re) + 10}" y="${y(im) - 9}" class="ctl-pole-label">${repeated ? 's₁=s₂' : 's' + (i + 1)}</text>`).join('');
     return `<svg viewBox="0 0 ${W} ${H}" class="pole-svg" role="img" aria-label="闭环极点在复平面上的位置">
       <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" class="ctl-plot-bg"/>
       <rect x="${left}" y="${top}" width="${x(0) - left}" height="${bottom - top}" class="ctl-stable-bg"/>
@@ -162,12 +164,14 @@ function createDiagrams(main, esc) {
     const B = a1 + k[1], C = a0 + k[0];
     const ps = roots(B, C);
     const stable = ps.every(([re]) => re < -1e-9);
-    const boundary = ps.some(([re]) => Math.abs(re) < 1e-9);
+    const boundary = !stable && ps.every(([re]) => re <= 0) && (B !== 0 || C !== 0);
+    const polynomial = 's²' + (B ? (B < 0 ? ' − ' : ' + ') + fmt(Math.abs(B), 2) + 's' : '')
+      + (C ? (C < 0 ? ' − ' : ' + ') + fmt(Math.abs(C), 2) : '');
     return `<div class="ctlr-readout">
         <p class="ctl-kicker">当前增益 K = [${fmt(k[0], 2)}, ${fmt(k[1], 2)}]</p>
-        <p class="ctl-big">s² + ${fmt(B, 2)}s + ${fmt(C, 2)}</p>
+        <p class="ctl-big">${polynomial}</p>
         <p class="ctl-poles">闭环极点：s = ${esc(eigText(ps))}</p>
-        <p class="ctl-verdict ${stable ? 'is-ok' : boundary ? 'is-warn' : 'is-bad'}">${stable ? '两个极点都在左半平面：渐近稳定' : boundary ? '极点在虚轴上：临界，需要进一步判断' : '存在右半平面极点：不稳定'}</p>
+        <p class="ctl-verdict ${stable ? 'is-ok' : boundary ? 'is-warn' : 'is-bad'}">${stable ? '两个极点都在左半平面：渐近稳定' : boundary ? '虚轴极点均为单根：稳定但非渐近稳定' : '${B === 0 && C === 0 ? "零点处二重极点形成二阶约当块" : "存在右半平面极点"}：不稳定'}</p>
         <p class="ctl-muted">期望多项式比较：s²+(a₁+k₂)s+(a₀+k₁)。当前 a₀=${fmt(a0)}, a₁=${fmt(a1)}。</p>
       </div>`;
   }
@@ -194,7 +198,7 @@ function createDiagrams(main, esc) {
         <div class="ctl-card">
           <h3>复平面上的极点</h3>
           <div class="pole-map" data-pole-map>${poleSvg(k)}</div>
-          <p class="ctl-muted">实轴向左表示衰减更快；偏离实轴越远，振荡越明显。两个极点越靠左，理论响应越快，但增益通常也越大。</p>
+          <p class="ctl-muted">实轴向左表示衰减更快；虚部的绝对值表示振荡角频率。两个极点越靠左，理论响应越快，但增益通常也越大。</p>
         </div>
         <div class="ctl-card">
           <h3>拖动增益，看极点移动</h3>
@@ -220,8 +224,8 @@ function createDiagrams(main, esc) {
     let matrix, verdict, detail;
     if (!solved) {
       matrix = '<p class="ctl-unsolved">方程奇异：取 Q=I 时没有唯一解。</p>';
-      verdict = '不能仅凭 Q=I 下的方程下结论，需要单独分析临界模态。';
-      detail = 'AᵀP+PA=−Q 的系数矩阵不满秩；这通常意味着特征值成对出现零和（例如虚轴上的共轭对）。';
+      verdict = '原点稳定但非渐近稳定。';
+      detail = '此例要求 −2p₁₂=−1 且 2p₁₂=−1，方程无解。特征值为 ±j，能量 x₁²+x₂² 恒定。';
     } else {
       const [p11, p12, p22] = solved;
       const det = p11 * p22 - p12 * p12;
@@ -231,8 +235,8 @@ function createDiagrams(main, esc) {
         verdict = 'P 正定：A 的所有特征值具有负实部，原点渐近稳定。';
         detail = 'V(x)=xᵀPx 正定，V̇(x)=−xᵀQx=−(x₁²+x₂²) 负定，满足 Lyapunov 渐近稳定定理。';
       } else {
-        verdict = 'P 不是正定矩阵：不能证明渐近稳定。';
-        detail = 'Q=I 时方程的解存在但不正定；若系统有右半平面极点，导数不是处处负定，原点不稳定。';
+        verdict = 'P 不定：存在正实部特征值，原点不稳定。';
+        detail = 'V̇=−x₁²−x₂² 仍为负定，但 V 在部分方向取负值。沿不稳定模态，V 从负值继续下降。';
       }
     }
     return `<p class="diagram-intro">${esc(d.intro)}</p>
